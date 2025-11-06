@@ -1,0 +1,76 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+DEFINIÇÃO
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ACURACIA = ASSERTIVIDADE DO MODELO EM RELAÇÃO AO TODO, (QUANTIDADE DE ACERTOS / TOTAL DE RESPOSTAS)
+
+RECALL = POSITIVOS REAIS QUE O MODELO CONSEGUE IDENTIFICAR, OU SEJA, TOTAL DE ACERTOS DENTRO DO CONJUNTO DE REAIS POSITIVOS, (CLASSIFICADOS COMO POSITIVO E REAIS POSITIVOS / TOTAL DE REAIS POSITIVOS)
+
+PRECISION = TOTAL DE POSITIVOS REAIS DENTRO DO TOTAL CLASSIFICADO COMO POSITIVO PELO MODELO, (REAIS POSITIVOS E CLASSIFICADO COMO POSITIVO / TOTAL DE CLASSIFICADOS COMO POSITIVO)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+EXEMPLO DE SCRIPT EM PYTHON
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+import pandas as pd
+import numpy as np
+
+# número de linhas simuladas
+n = 100
+
+# possíveis valores
+valores_bool = ['VERDADEIRO', 'FALSO']
+produtos = ['x', 'y', 'z']
+
+# gera colunas reais e de target
+df = pd.DataFrame({
+    'tem_obp': np.random.choice(valores_bool, n),
+    'tem_obf': np.random.choice(valores_bool, n),
+    'tem_encerramento': np.random.choice(valores_bool, n),
+    'produto': np.random.choice(produtos, n),
+    'tem_obp_target': np.random.choice(valores_bool, n),
+    'tem_obf_target': np.random.choice(valores_bool, n),
+    'tem_encerramento_target': np.random.choice(valores_bool, n)
+})
+
+# função para comparar colunas e gerar "CERTO"/"ERRADO"
+def compara(col, target):
+    return np.where(df[col] == df[target], 'CERTO', 'ERRADO')
+
+# cria as colunas de comparação
+df['tem_obp_comp'] = compara('tem_obp', 'tem_obp_target')
+df['tem_obf_comp'] = compara('tem_obf', 'tem_obf_target')
+df['tem_encerramento_comp'] = compara('tem_encerramento', 'tem_encerramento_target')
+
+#%%
+from sklearn.metrics import accuracy_score, recall_score, precision_score
+# converte para 1/0 para facilitar métricas
+mapa_binario = {'VERDADEIRO': 1, 'FALSO': 0}
+for col in ['tem_obp', 'tem_obf', 'tem_encerramento',
+            'tem_obp_target', 'tem_obf_target', 'tem_encerramento_target']:
+    df[col + '_bin'] = df[col].map(mapa_binario)
+
+# --- Cálculo das métricas por produto ---
+resultados = []
+
+for produto, grupo in df.groupby('produto'):
+    for campo in ['obp', 'obf', 'encerramento']:
+        y_true = grupo[f'tem_{campo}_target_bin']
+        y_pred = grupo[f'tem_{campo}_bin']
+
+        acc = accuracy_score(y_true, y_pred)
+        rec = recall_score(y_true, y_pred, zero_division=0)
+        prec = precision_score(y_true, y_pred, zero_division=0)
+
+        resultados.append({
+            'produto': produto,
+            'campo': campo,
+            'acuracia': round(acc, 3),
+            'recall': round(rec, 3),
+            'precision': round(prec, 3)
+        })
+
+metricas_df = pd.DataFrame(resultados)
+print(metricas_df)
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
