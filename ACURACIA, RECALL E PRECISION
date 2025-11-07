@@ -74,3 +74,50 @@ metricas_df = pd.DataFrame(resultados)
 print(metricas_df)
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+COM MATRIZ DE CONFUSAO 
+from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score, confusion_matrix
+# converte para 1/0 para facilitar métricas
+mapa_binario = {'VERDADEIRO': 1, 'FALSO': 0}
+for col in ['tem_obp', 'tem_obf', 'tem_encerramento',
+            'tem_obp_target', 'tem_obf_target', 'tem_encerramento_target']:
+    df[col + '_bin'] = df[col].map(mapa_binario)
+
+# --- Cálculo das métricas por produto ---
+resultados = []
+
+for produto, grupo in df.groupby('produto'):
+    for campo in ['obp', 'obf', 'encerramento']:
+        y_true = grupo[f'tem_{campo}_target_bin']
+        y_pred = grupo[f'tem_{campo}_bin']
+
+        # Matriz de confusão: tn, fp, fn, tp
+        tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+
+        # Cálculos das métricas
+        acc = accuracy_score(y_true, y_pred)
+        rec = recall_score(y_true, y_pred, zero_division=0)
+        prec = precision_score(y_true, y_pred, zero_division=0)
+        f1 = f1_score(y_true, y_pred, zero_division=0)
+
+        resultados.append({
+            'produto': produto,
+            'campo': campo,
+            # Métricas principais
+            'acuracia': round(acc, 3),
+            'recall': round(rec, 3),
+            'precision': round(prec, 3),
+            'f1': round(f1, 3),
+            # Quantidades para reconstruir as métricas
+            'total': len(y_true),
+            'acertos_totais': tn + tp,
+            'positivos_reais': tp + fn,
+            'positivos_preditos': tp + fp,
+            'tp': tp,
+            'fp': fp,
+            'fn': fn,
+            'tn': tn
+        })
+
+metricas_df = pd.DataFrame(resultados)
+print(metricas_df)
